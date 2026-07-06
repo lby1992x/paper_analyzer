@@ -1,0 +1,8 @@
+# 兼容 Python 3.7 的依赖版本
+fastapi==0.99.1
+uvicorn[standard]==0.22.0
+PyMuPDF==1.22.5
+httpx==0.24.1
+python-multipart==0.0.6
+pydantic==1.10.17
+aiofiles==23.2.1

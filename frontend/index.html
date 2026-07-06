@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperAnalyzer - 论文 PDF 分析笔记</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>PaperAnalyzer</span>
+        </div>
+        <div class="nav-subtitle">LLM 智能论文分析</div>
+        <button class="btn btn-outline btn-nav" onclick="newAnalysis()" style="font-size:12px;padding:6px 14px;border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);">+ 新的分析</button>
+    </nav>
+
+    <main class="container">
+        <!-- 上传区域 -->
+        <section class="card upload-section" id="uploadSection">
+            <div class="upload-area" id="dropZone">
+                <input type="file" id="fileInput" accept=".pdf" hidden onchange="handleFileSelect(event)">
+                <div class="upload-content">
+                    <div class="upload-icon-wrapper">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <p class="upload-title">拖拽 PDF 文件到此处</p>
+                    <p class="upload-subtitle">或 <span class="browse-link">点击浏览</span> 选择文件</p>
+                    <p class="upload-hint">支持 PDF 格式，最大 32MB</p>
+                </div>
+            </div>
+            <div class="file-preview" id="filePreview" style="display:none;">
+                <div class="file-info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                    <span class="file-name" id="fileName"></span>
+                    <span class="file-pages" id="filePages"></span>
+                </div>
+                <div class="file-task-row">
+                    <input type="text" id="taskNameInput" class="task-name-input" placeholder="任务名（可选，方便在历史记录中查找）" maxlength="60">
+                    <button class="btn btn-analyze" id="analyzeBtn" onclick="startAnalysis()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        开始分析
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 历史记录 -->
+        <section class="card history-section" id="historySection">
+            <div class="config-header" onclick="toggleHistory()">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    历史记录
+                </h3>
+                <span class="history-badge" id="historyBadge" style="display:none;">0</span>
+                <svg class="config-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="config-body" id="historyBody" style="display:none;">
+                <div class="history-list" id="historyList">
+                    <div class="history-empty">暂无历史记录，上传并分析一篇论文后自动保存</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LLM 配置面板 -->
+        <section class="card llm-config" id="llmConfig">
+            <div class="config-header" onclick="toggleConfig()">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    LLM 配置
+                </h3>
+                <svg class="config-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="config-body" id="configBody">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>Base URL</label>
+                        <input type="text" id="baseUrl" value="https://api.deepseek.com/v1" placeholder="https://api.deepseek.com/v1">
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="modelSelect">
+                            <option value="deepseek-chat" selected>deepseek-chat</option>
+                            <option value="deepseek-reasoner">deepseek-reasoner</option>
+                            <option value="gpt-4o-mini">gpt-4o-mini</option>
+                            <option value="gpt-4o">gpt-4o</option>
+                            <option value="qwen-plus">qwen-plus</option>
+                            <option value="custom">自定义...</option>
+                        </select>
+                        <input type="text" id="customModel" placeholder="输入自定义模型名" style="display:none;margin-top:8px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Temperature</label>
+                        <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.3">
+                        <span class="range-value" id="tempValue">0.3</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 进度条 -->
+        <section class="progress-section" id="progressSection" style="display:none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="progress-text" id="progressText">正在分析中...</p>
+        </section>
+
+        <!-- 错误提示 -->
+        <div class="error-toast" id="errorToast" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="errorMsg"></span>
+            <button onclick="hideError()">&times;</button>
+        </div>
+
+        <!-- 结果展示 -->
+        <section class="result-section" id="resultSection" style="display:none;">
+            <div class="result-header">
+                <h2>分析结果</h2>
+                <div class="result-actions">
+                    <span class="result-meta" id="resultMeta"></span>
+                    <button class="btn btn-outline" onclick="copyMarkdown()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        复制
+                    </button>
+                    <button class="btn btn-primary" onclick="downloadMarkdown()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        下载 .md
+                    </button>
+                </div>
+            </div>
+            <div class="result-tabs">
+                <button class="tab-btn active" onclick="switchTab('preview')">预览</button>
+                <button class="tab-btn" onclick="switchTab('source')">源码</button>
+            </div>
+            <div class="result-content">
+                <div class="tab-panel active" id="previewPanel">
+                    <div class="markdown-preview" id="markdownPreview"></div>
+                </div>
+                <div class="tab-panel" id="sourcePanel" style="display:none;">
+                    <pre class="markdown-source" id="markdownSource"></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 问答区域 -->
+        <section class="chat-section" id="chatSection" style="display:none;">
+            <div class="chat-header">
+                <h2>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    论文问答
+                </h2>
+                <span class="chat-hint">针对论文内容提问。勾选对话后点击「复制选中」可导出到文档</span>
+            </div>
+            <div class="chat-toolbar" id="chatToolbar" style="display:none;">
+                <button class="btn btn-outline btn-sm" onclick="toggleSelectAll()" id="selectAllBtn">全选</button>
+                <button class="btn btn-primary btn-sm" onclick="copySelectedChats()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    复制选中 (<span id="selectedCount">0</span>)
+                </button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-empty">
+                    <p>在下方输入问题，开始与论文对话</p>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input
+                    type="text"
+                    id="chatInput"
+                    class="chat-input"
+                    placeholder="输入你的问题，例如：这篇论文的核心贡献是什么？"
+                    onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"
+                >
+                <button class="btn btn-primary chat-send-btn" id="chatSendBtn" onclick="sendMessage()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p>PaperAnalyzer - 基于 DeepSeek 的论文 PDF 智能分析笔记生成器</p>
+        </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
